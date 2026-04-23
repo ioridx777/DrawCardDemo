@@ -1,0 +1,13 @@
+{
+  "backImage": "Assets/card_back.jfif",
+  "cards": [
+    "Assets/card_1.jpeg",
+    "Assets/card_2.jpeg",
+    "Assets/card_3.jpeg",
+    "Assets/card_4.jpeg",
+    "Assets/card_5.jpeg",
+    "Assets/card_6.jpeg",
+    "Assets/card_7.jpeg",
+    "Assets/card_8.jpeg"
+  ]
+}

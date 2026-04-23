@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Card deck</title>
+    <link rel="stylesheet" href="css/cards.css" />
+  </head>
+  <body>
+    <header class="app-header">
+      <h1>Card deck</h1>
+      <button type="button" id="shuffleBtn" class="btn">Shuffle</button>
+    </header>
+
+    <main class="app-main">
+      <div id="deck" class="deck" aria-label="Shuffled card table"></div>
+      <p id="loadError" class="load-error" hidden></p>
+    </main>
+
+    <footer class="app-footer">
+      <details class="help">
+        <summary>How to add your own cards (iPad &amp; desktop)</summary>
+        <ol>
+          <li>Put your card front images in a folder in this project (e.g. <code>Assets/</code>); PNG, JPG, JFIF, or SVG are fine.</li>
+          <li>Edit <code>cards.json</code>: set <code>backImage</code> to your card-back file and list every card face path in the <code>cards</code> array.</li>
+          <li>Paths are relative to <code>index.html</code> and must match letter case (e.g. <code>Assets/</code> vs <code>assets/</code>).</li>
+          <li>Copy the whole project folder to your iPad (iCloud Drive, AirDrop, etc.), open <code>index.html</code> in Safari from the Files app.</li>
+        </ol>
+        <p class="help-hint">Drag cards to move them. Tap a card (without dragging) to flip it and reveal the front. Use <strong>Shuffle</strong> to deal again, all face down.</p>
+      </details>
+    </footer>
+
+    <script src="js/main.js" defer></script>
+  </body>
+</html>

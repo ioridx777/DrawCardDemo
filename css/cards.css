@@ -1,0 +1,253 @@
+:root {
+  --bg: #0f1419;
+  --surface: #1a222c;
+  --text: #e6edf3;
+  --muted: #8b9cad;
+  --accent: #3b82f6;
+  /* Smaller so the 3×3 (with empty center) layout fits on screen */
+  --card-w: min(20vw, 120px);
+  --card-h: calc(var(--card-w) * 400 / 280);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family: system-ui, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+  background: var(--surface);
+  border-bottom: 1px solid #2d3844;
+  flex-shrink: 0;
+}
+
+.app-header h1 {
+  font-size: 1.1rem;
+  font-weight: 600;
+  margin: 0;
+  letter-spacing: 0.02em;
+}
+
+.btn {
+  appearance: none;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #fff;
+  background: var(--accent);
+  border: none;
+  border-radius: 8px;
+  padding: 0.45rem 1rem;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.btn:active {
+  filter: brightness(0.92);
+}
+
+.app-main {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  padding: 0.5rem;
+}
+
+.deck {
+  position: relative;
+  width: 100%;
+  height: min(78vh, 700px);
+  min-height: 360px;
+  max-width: 1100px;
+  margin: 0 auto;
+  border-radius: 12px;
+  background: linear-gradient(160deg, #131920 0%, #0c1014 100%);
+  box-shadow: inset 0 0 0 1px #2a323c;
+  /* Allow wide fan; horizontal scroll on very narrow viewports if needed */
+  overflow-x: auto;
+  overflow-y: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.load-error {
+  text-align: center;
+  color: #f87171;
+  max-width: 32rem;
+  margin: 1rem auto;
+  padding: 0 0.5rem;
+}
+
+/* Card shell: positioned in JS (left / top) + fan rotation on this node */
+.card-wrap {
+  position: absolute;
+  width: var(--card-w);
+  height: var(--card-h);
+  z-index: 1;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+  cursor: grab;
+  /* Smooth shuffle only when .deck--dealing is active (no transition while dragging) */
+  transition: none;
+}
+
+.deck--dealing .card-wrap:not(.is-dragging) {
+  transition: left 0.6s cubic-bezier(0.33, 1, 0.3, 1.05), top 0.6s cubic-bezier(0.33, 1, 0.3, 1.05),
+    transform 0.6s cubic-bezier(0.33, 1, 0.3, 1.05);
+  transition-delay: var(--deal-delay, 0ms);
+  will-change: left, top, transform;
+}
+
+.card-wrap.is-dragging {
+  cursor: grabbing;
+  z-index: 2000;
+  transition: none !important;
+  will-change: left, top, transform;
+}
+
+.card-wrap:focus {
+  outline: none;
+}
+
+.card-wrap:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+
+/* 3D flip context */
+.card-scene {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  perspective: 1200px;
+}
+
+.card-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  -webkit-transform-style: preserve-3d;
+  transition: transform 0.55s cubic-bezier(0.4, 0, 0.2, 1);
+  will-change: transform;
+}
+
+.card-wrap.is-flipped .card-inner {
+  transform: rotateY(180deg);
+  -webkit-transform: rotateY(180deg);
+}
+
+.card-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+
+.card-face--back {
+  transform: rotateY(0);
+  -webkit-transform: rotateY(0);
+}
+
+.card-face--front {
+  transform: rotateY(180deg);
+  -webkit-transform: rotateY(180deg);
+  background: #1a1a1a;
+}
+
+.card-face img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+
+.card-face--front.has-broken {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2.5rem;
+  color: var(--muted);
+  background: #252a32;
+}
+
+.app-footer {
+  padding: 0.5rem 1rem 1rem;
+  flex-shrink: 0;
+}
+
+.help {
+  max-width: 40rem;
+  margin: 0 auto;
+  font-size: 0.88rem;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+.help summary {
+  cursor: pointer;
+  color: var(--text);
+  font-weight: 500;
+  padding: 0.25rem 0;
+}
+
+.help ol {
+  margin: 0.5rem 0 0;
+  padding-left: 1.25rem;
+}
+
+.help code {
+  font-size: 0.8em;
+  color: #c4d0dc;
+  background: #252c36;
+  padding: 0.1em 0.35em;
+  border-radius: 4px;
+}
+
+.help-hint {
+  margin: 0.6rem 0 0;
+}
+
+@media (max-width: 480px) {
+  :root {
+    --card-w: min(26vw, 110px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card-inner {
+    transition: transform 0.25s ease;
+  }
+
+  .deck--dealing .card-wrap:not(.is-dragging) {
+    transition-duration: 0.04s;
+    transition-timing-function: ease;
+  }
+}
