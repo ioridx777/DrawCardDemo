@@ -6,10 +6,19 @@
     <title>Card deck</title>
     <link rel="stylesheet" href="css/cards.css" />
   </head>
-  <body>
+  <body data-difficulty="easy">
     <header class="app-header">
       <h1>Card deck</h1>
-      <button type="button" id="shuffleBtn" class="btn">Shuffle</button>
+      <div class="header-actions">
+        <div class="difficulty" role="group" aria-label="Difficulty">
+          <span class="difficulty-label" id="difficultyLabel">Difficulty</span>
+          <div class="difficulty-toggle" aria-labelledby="difficultyLabel">
+            <button type="button" id="diffEasy" class="diff-btn" aria-pressed="true">Easy</button>
+            <button type="button" id="diffHard" class="diff-btn" aria-pressed="false">Hard</button>
+          </div>
+        </div>
+        <button type="button" id="shuffleBtn" class="btn">Shuffle</button>
+      </div>
     </header>
 
     <main class="app-main">
@@ -21,12 +30,12 @@
       <details class="help">
         <summary>How to add your own cards (iPad &amp; desktop)</summary>
         <ol>
-          <li>Put your card front images in a folder in this project (e.g. <code>Assets/</code>); PNG, JPG, JFIF, or SVG are fine.</li>
+          <li>Easy: 8 cards from <code>assets/base card/</code>. Hard: only 4 cards from <code>assets/hard card/</code> (see <code>hardCards</code> and <code>hardBackImage</code> in <code>cards.json</code>), shown in a 2×2 grid.</li>
           <li>Edit <code>cards.json</code>: set <code>backImage</code> to your card-back file and list every card face path in the <code>cards</code> array.</li>
-          <li>Paths are relative to <code>index.html</code> and must match letter case (e.g. <code>Assets/</code> vs <code>assets/</code>).</li>
+          <li>Paths are relative to <code>index.html</code> and must match the folder and file names (including the space in <code>base card</code>).</li>
           <li>Copy the whole project folder to your iPad (iCloud Drive, AirDrop, etc.), open <code>index.html</code> in Safari from the Files app.</li>
         </ol>
-        <p class="help-hint">Drag cards to move them. Tap a card (without dragging) to flip it and reveal the front. Use <strong>Shuffle</strong> to deal again, all face down.</p>
+        <p class="help-hint">Drag cards to move them. Tap a card (without dragging) to flip it. <strong>Easy</strong> is 8 base cards. <strong>Hard</strong> is 4 hard-only cards in a 2×2 layout (JPEG back). Use <strong>Shuffle</strong> to deal again, all face down.</p>
       </details>
     </footer>
 

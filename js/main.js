@@ -7,8 +7,18 @@
   const deck = document.getElementById("deck");
   const shuffleBtn = document.getElementById("shuffleBtn");
   const loadError = document.getElementById("loadError");
+  const diffEasy = document.getElementById("diffEasy");
+  const diffHard = document.getElementById("diffHard");
+
+  /** easy = 8 base cards. hard = 4 hard-only cards (JPEG back), 2×2 layout. */
+  let difficultyMode = "easy";
+
+  /** Parsed cards.json, set in init. */
+  let manifest = null;
+  let manifestReady = false;
 
   let manifestBack = "assets/back.svg";
+  let manifestBackOriginal = "assets/back.svg";
   let shuffled = [];
   let maxZ = 100;
   let dealVersion = 0;
@@ -29,17 +39,126 @@
     loadError.hidden = false;
   }
 
+  function defaultHardCardFronts() {
+    return [
+      "assets/hard card/card_1.jpeg",
+      "assets/hard card/card_2.jpeg",
+      "assets/hard card/card_3.jpeg",
+      "assets/hard card/card_4.jpeg",
+    ];
+  }
+
   function parseManifest(data) {
     if (Array.isArray(data)) {
-      return { backImage: "assets/back.svg", cards: data };
+      return {
+        backImage: "assets/back.svg",
+        cards: data,
+        hardBackImage: "assets/hard card/card_back.jpeg",
+        hardCards: defaultHardCardFronts(),
+      };
     }
     if (data && Array.isArray(data.cards)) {
       return {
         backImage: data.backImage || "assets/back.svg",
         cards: data.cards,
+        hardBackImage: data.hardBackImage != null && data.hardBackImage !== "" ? data.hardBackImage : "assets/hard card/card_back.jpeg",
+        hardCards: Array.isArray(data.hardCards) && data.hardCards.length === 4 ? data.hardCards : defaultHardCardFronts(),
       };
     }
     throw new Error('Manifest must be an array of paths or { "cards": [...] }');
+  }
+
+  /** Layout overlap; Easy and Hard use the same values for now. */
+  function getOverlapFactors() {
+    return { h: 0.82, v: 0.88, minH: 0.55, minV: 0.62 };
+  }
+
+  /**
+   * Easy: 8 base cards. Hard: only 4 hard cards (hardBackImage for all backs).
+   */
+  function buildDescriptorList() {
+    if (!manifest) {
+      return [];
+    }
+    if (difficultyMode === "hard") {
+      if (!Array.isArray(manifest.hardCards) || manifest.hardCards.length !== 4) {
+        return [];
+      }
+      const hBack = manifest.hardBackImage;
+      return manifest.hardCards.map(function (front) {
+        return { front: front, back: hBack };
+      });
+    }
+    if (!Array.isArray(manifest.cards)) {
+      return [];
+    }
+    const baseBack = manifestBackOriginal;
+    return manifest.cards.map(function (front) {
+      return { front: front, back: baseBack };
+    });
+  }
+
+  function rebuildDeck() {
+    if (!manifest) {
+      return;
+    }
+    if (difficultyMode === "hard" && (!Array.isArray(manifest.hardCards) || manifest.hardCards.length !== 4)) {
+      showError('Hard mode needs exactly 4 paths in "hardCards" in cards.json.');
+      return;
+    }
+    const descriptors = buildDescriptorList();
+    if (descriptors.length === 0) {
+      return;
+    }
+    dealVersion += 1;
+    deck.classList.remove("deck--dealing");
+    shuffled.forEach(function (s) {
+      s.el.remove();
+    });
+    shuffled = [];
+    shuffled = descriptors.map(function (d) {
+      return makeCard(d.front, d.back);
+    });
+    shuffled.forEach(attachCardInteractions);
+    shuffled.forEach(function (s) {
+      deck.appendChild(s.el);
+    });
+    loadError.hidden = true;
+    deal();
+  }
+
+  function setDifficulty(mode) {
+    if (mode !== "easy" && mode !== "hard") {
+      return;
+    }
+    if (mode === difficultyMode && manifestReady) {
+      return;
+    }
+    difficultyMode = mode;
+    document.body.setAttribute("data-difficulty", mode);
+    if (diffEasy) {
+      diffEasy.setAttribute("aria-pressed", mode === "easy" ? "true" : "false");
+    }
+    if (diffHard) {
+      diffHard.setAttribute("aria-pressed", mode === "hard" ? "true" : "false");
+    }
+    try {
+      localStorage.setItem("drawcard-difficulty", mode);
+    } catch (e) {
+      /* file:// or blocked */
+    }
+    if (manifestReady && !deck.classList.contains("deck--dealing")) {
+      rebuildDeck();
+    }
+  }
+
+  function setDifficultyControlsDisabled(disabled) {
+    if (diffEasy) {
+      diffEasy.disabled = disabled;
+    }
+    if (diffHard) {
+      diffHard.disabled = disabled;
+    }
   }
 
   function getDeckMetrics() {
@@ -56,6 +175,35 @@
     };
   }
 
+  /** Four cards in a 2×2 grid, row-major (top-left, top-right, bottom-left, bottom-right). */
+  function layout2x2(rect, cw, ch) {
+    const rw = rect.width;
+    const rh = rect.height;
+    const padX = 8;
+    const padY = 8;
+    const maxW = rw - 2 * padX;
+    const maxH = rh - 2 * padY;
+    const f = getOverlapFactors();
+    let hStep = cw * f.h;
+    let vStep = ch * f.v;
+    if (hStep + cw > maxW) {
+      hStep = Math.max(cw * f.minH, (maxW - cw) / 1);
+    }
+    if (vStep + ch > maxH) {
+      vStep = Math.max(ch * f.minV, (maxH - ch) / 1);
+    }
+    const wBlock = hStep + cw;
+    const hBlock = vStep + ch;
+    const x0 = (rw - wBlock) / 2;
+    const y0 = (rh - hBlock) / 2;
+    return [
+      { left: x0 + 0 * hStep, top: y0 + 0 * vStep },
+      { left: x0 + 1 * hStep, top: y0 + 0 * vStep },
+      { left: x0 + 0 * hStep, top: y0 + 1 * vStep },
+      { left: x0 + 1 * hStep, top: y0 + 1 * vStep },
+    ];
+  }
+
   /**
    * 8 cards in a 3×3 grid with the center cell left empty (3 + 2 + 3 around the gap).
    * Reading order: top row, then middle left & middle right, then bottom row.
@@ -67,13 +215,14 @@
     const padY = 8;
     const maxW = rw - 2 * padX;
     const maxH = rh - 2 * padY;
-    let hStep = cw * 0.76;
-    let vStep = ch * 0.84;
+    const f = getOverlapFactors();
+    let hStep = cw * f.h;
+    let vStep = ch * f.v;
     if (2 * hStep + cw > maxW) {
-      hStep = Math.max(cw * 0.5, (maxW - cw) / 2);
+      hStep = Math.max(cw * f.minH, (maxW - cw) / 2);
     }
     if (2 * vStep + ch > maxH) {
-      vStep = Math.max(ch * 0.58, (maxH - ch) / 2);
+      vStep = Math.max(ch * f.minV, (maxH - ch) / 2);
     }
     const wBlock = 2 * hStep + cw;
     const hBlock = 2 * vStep + ch;
@@ -103,18 +252,19 @@
     const padY = 8;
     const maxW = rw - 2 * padX;
     const maxH = rh - 2 * padY;
-    const hStep0 = cw * 0.76;
-    const vStep0 = ch * 0.84;
+    const f = getOverlapFactors();
+    const hStep0 = cw * f.h;
+    const vStep0 = ch * f.v;
     let cols = Math.min(4, n);
     for (; cols > 0; cols -= 1) {
       const rows = Math.ceil(n / cols);
       let hS = hStep0;
       let vS = vStep0;
       if ((cols - 1) * hS + cw > maxW) {
-        hS = Math.max(cw * 0.5, (maxW - cw) / Math.max(1, cols - 1));
+        hS = Math.max(cw * f.minH, (maxW - cw) / Math.max(1, cols - 1));
       }
       if ((rows - 1) * vS + ch > maxH) {
-        vS = Math.max(ch * 0.58, (maxH - ch) / Math.max(1, rows - 1));
+        vS = Math.max(ch * f.minV, (maxH - ch) / Math.max(1, rows - 1));
       }
       const wNeed = (cols - 1) * hS + cw;
       const hNeed = (rows - 1) * vS + ch;
@@ -129,10 +279,10 @@
     let hStep = hStep0;
     let vStep = vStep0;
     if ((cols - 1) * hStep + cw > maxW) {
-      hStep = Math.max(cw * 0.5, (maxW - cw) / Math.max(1, cols - 1));
+      hStep = Math.max(cw * f.minH, (maxW - cw) / Math.max(1, cols - 1));
     }
     if ((rows - 1) * vStep + ch > maxH) {
-      vStep = Math.max(ch * 0.58, (maxH - ch) / Math.max(1, rows - 1));
+      vStep = Math.max(ch * f.minV, (maxH - ch) / Math.max(1, rows - 1));
     }
     const wBlock = (cols - 1) * hStep + cw;
     const hBlock = (rows - 1) * vStep + ch;
@@ -175,7 +325,14 @@
     }
     const m = getDeckMetrics();
     const { cw, ch, rect } = m;
-    const slots = n === 8 ? layout3x3EmptyCenter(rect, cw, ch) : layoutGridGeneric(n, rect, cw, ch);
+    let slots;
+    if (n === 8) {
+      slots = layout3x3EmptyCenter(rect, cw, ch);
+    } else if (n === 4) {
+      slots = layout2x2(rect, cw, ch);
+    } else {
+      slots = layoutGridGeneric(n, rect, cw, ch);
+    }
     shuffled.forEach((st, i) => {
       const s = slots[i] || { left: 0, top: 0 };
       st.baseX = s.left;
@@ -239,7 +396,11 @@
 
     return {
       el: wrap,
-      frontPath,
+      frontPath: frontPath,
+      backPath: backPath,
+      backImg: backImg,
+      frontImg: frontImg,
+      frontF: frontF,
       offX: 0,
       offY: 0,
       baseX: 0,
@@ -320,6 +481,7 @@
     if (shuffleBtn) {
       shuffleBtn.disabled = false;
     }
+    setDifficultyControlsDisabled(false);
     shuffled.forEach((s) => s.el.style.removeProperty("--deal-delay"));
   }
 
@@ -344,6 +506,7 @@
     if (shuffleBtn) {
       shuffleBtn.disabled = true;
     }
+    setDifficultyControlsDisabled(true);
     shuffled.forEach((s) => s.el.style.setProperty("--deal-delay", "0ms"));
     stackAll();
 
@@ -393,15 +556,36 @@
       return;
     }
 
+    manifest = parsed;
     manifestBack = parsed.backImage;
-    shuffled = parsed.cards.map((p) => makeCard(p, manifestBack));
-    shuffled.forEach(attachCardInteractions);
-    deal();
+    manifestBackOriginal = manifestBack;
+    manifestReady = true;
+    rebuildDeck();
   }
 
   shuffleBtn.addEventListener("click", function () {
     deal();
   });
+
+  if (diffEasy) {
+    diffEasy.addEventListener("click", function () {
+      setDifficulty("easy");
+    });
+  }
+  if (diffHard) {
+    diffHard.addEventListener("click", function () {
+      setDifficulty("hard");
+    });
+  }
+
+  try {
+    const saved = localStorage.getItem("drawcard-difficulty");
+    if (saved === "hard" || saved === "easy") {
+      setDifficulty(saved);
+    }
+  } catch (e) {
+    /* ignore */
+  }
 
   let resizeT = null;
   window.addEventListener("resize", function () {

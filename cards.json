@@ -1,13 +1,20 @@
 {
-  "backImage": "Assets/card_back.jfif",
+  "backImage": "assets/base card/card_back.jfif",
   "cards": [
-    "Assets/card_1.jpeg",
-    "Assets/card_2.jpeg",
-    "Assets/card_3.jpeg",
-    "Assets/card_4.jpeg",
-    "Assets/card_5.jpeg",
-    "Assets/card_6.jpeg",
-    "Assets/card_7.jpeg",
-    "Assets/card_8.jpeg"
+    "assets/base card/card_1.jpeg",
+    "assets/base card/card_2.jpeg",
+    "assets/base card/card_3.jpeg",
+    "assets/base card/card_4.jpeg",
+    "assets/base card/card_5.jpeg",
+    "assets/base card/card_6.jpeg",
+    "assets/base card/card_7.jpeg",
+    "assets/base card/card_8.jpeg"
+  ],
+  "hardBackImage": "assets/hard card/card_back.jpeg",
+  "hardCards": [
+    "assets/hard card/card_1.jpeg",
+    "assets/hard card/card_2.jpeg",
+    "assets/hard card/card_3.jpeg",
+    "assets/hard card/card_4.jpeg"
   ]
 }

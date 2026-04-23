@@ -4,8 +4,7 @@
   --text: #e6edf3;
   --muted: #8b9cad;
   --accent: #3b82f6;
-  /* Smaller so the 3×3 (with empty center) layout fits on screen */
-  --card-w: min(20vw, 120px);
+  --card-w: min(22vw, 128px);
   --card-h: calc(var(--card-w) * 400 / 280);
 }
 
@@ -35,11 +34,70 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
+  gap: 0.75rem;
+  flex-wrap: wrap;
   padding: 0.75rem 1rem;
   background: var(--surface);
   border-bottom: 1px solid #2d3844;
   flex-shrink: 0;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.difficulty {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.difficulty-label {
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.difficulty-toggle {
+  display: inline-flex;
+  border-radius: 8px;
+  padding: 2px;
+  background: #0d1117;
+  box-shadow: inset 0 0 0 1px #2d3844;
+}
+
+.diff-btn {
+  appearance: none;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 0.35rem 0.7rem;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  color: var(--muted);
+  background: transparent;
+  touch-action: manipulation;
+  transition: color 0.15s ease, background 0.15s ease;
+}
+
+.diff-btn[aria-pressed="true"] {
+  color: #fff;
+  background: #2d3a4a;
+  box-shadow: 0 0 0 1px #3d4d60;
+}
+
+.diff-btn[aria-pressed="false"]:hover {
+  color: var(--text);
+}
+
+.diff-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .app-header h1 {
@@ -237,7 +295,7 @@ body {
 
 @media (max-width: 480px) {
   :root {
-    --card-w: min(26vw, 110px);
+    --card-w: min(28vw, 118px);
   }
 }
 
